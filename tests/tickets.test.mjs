@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { Markdown } from "../ui/markdown";
-import { commitment, home, syncPass } from "../ui/lib/home";
+import { commitment, home, samePass, syncPass } from "../ui/lib/home";
 import { amount, format } from "../ui/lib/plugin";
 import { assert, suite } from "./spec.mjs";
 
@@ -43,6 +43,22 @@ const pass = suite("Home admission passes");
 const pub = "02" + "ee".repeat(32);
 const event = {title:"Illustration",venue:"Pier 9",zone:"UTC",starts:1812000000};
 const ticket = {id:54,revision:2n,context:new Uint8Array(32)};
+pass("Skips unrelated issuance but resynchronizes a changed pass or rollback", () => {
+  const original = {ticket:{...ticket,key:new Uint8Array(32)},event,block:12};
+  const next = {ticket:{...original.ticket},event:{...event,issued:42},block:20};
+  assert.equal(samePass(original,next),true);
+  assert.equal(samePass(original,{...next,block:11}),false);
+  assert.equal(samePass(original,{...next,event:{...event,venue:"Pier 6"}}),false);
+  for (const change of [
+    {revision:3n},
+    {used:121},
+    {offered:"bob"},
+    {context:new Uint8Array(32).fill(1)},
+    {key:new Uint8Array(32).fill(1)},
+  ]) {
+    assert.equal(samePass(original,{...next,ticket:{...next.ticket,...change}}),false);
+  }
+});
 function setup(t, fields = {}) {
   const calls = [], inbox = new EventTarget();
   // The test page is an opaque srcdoc iframe. Use its own location to derive
