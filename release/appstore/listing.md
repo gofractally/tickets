@@ -11,3 +11,7 @@ Each purchase delivers an NFT. In **My tickets**, offer it to a friend or set yo
 ## Work the door
 
 Appoint an Usher for each person at the door. Ushers choose the event, allow the camera and scan a guest’s code. Only the Usher needs a connection at the venue. Wait for **Admit one** before letting a guest through. The ticket remains in its owner’s account as a used stub.
+
+## Build Tickets in PsiDE
+
+Choose **Open from GitHub** and select [gofractally/tickets](https://github.com/gofractally/tickets). Choose **Open as new project**, then **Build**. This release uses the Rust ledger. To compare implementations, open **Services** and switch to C++. To check the published files, choose **Verify** and select the Tickets release from the App Store.

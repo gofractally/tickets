@@ -26,7 +26,7 @@ In the Home frame, start with @bob, open Winter market and buy a ticket. Approve
 
 Expand **Services** and choose **tickets.rs** to edit the event ledger. Select **Editor settings → Key bindings → Vim** for modal editing. **Git** records a local snapshot. **Source** exports the entire working tree, including both implementations. **Release ZIP** includes the built website, listing, service and client modules and the full project snapshot in `source/`. Check for private data before sharing.
 
-The App Store profile is in `release/profile.json`. The listing, screenshots and repository link are in `release/appstore/`. The manifest is `release/psibase.json`. These files are inputs to the release. The compiler generates the Wasm modules and schemas.
+The App Store profile and repository link are in `release/profile.json`. The listing and screenshots are in `release/appstore/`. The manifest is `release/psibase.json`. These files are inputs to the release. The compiler generates the Wasm modules and schemas.
 
 ## Follow a purchase
 
