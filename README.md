@@ -2,6 +2,12 @@
 
 Create events, sell NFT tickets in one or more tokens, transfer or resell them and check guests in with signed, expiring QR codes. The guest can prepare their phone before going offline. The Usher needs a network connection to confirm each admission.
 
+## Run this checkout’s tests
+
+In a version of PsiDE with the **Tests** view, choose **Open from GitHub** and enter **gofractally/tickets**. On Mac, choose **Clone with Git**. From the editor, open **Tests**, select this checkout under **Workspace** and choose **Run all**. Choose **Discover** to run an individual suite or case. PsiDE reads [the test manifest](tests/pside.json) and the tests from this checkout. No example bundle or deployment is required.
+
+Run all checks to exercise 16 browser cases plus 31 steps in two local chain scenarios. The scenarios use the SDK’s pinned service Wasm. Run the Home tests below to exercise an edited service build.
+
 ## Open in PsiDE
 
 Select **Open → Open from GitHub**, find **gofractally/tickets**, choose a branch and select **Open as new project**. You can also open a local checkout of [Tickets](https://github.com/gofractally/tickets). The project uses the PsiDE SDK identified by `pside.lock`. The SDK supplies the compiler, locked crates and Psibase libraries. The repository includes the app's own source, interface locks, tests and store assets.
