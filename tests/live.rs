@@ -345,7 +345,6 @@ fn another_app_cannot_open_a_private_query_or_submit_a_ticket() {
     start();
     for (method, body) in [
         ("live", to_pssz(&(vec![1u8],))),
-        ("withdraw", to_pssz(&(1u32,))),
     ] {
         broker::request(plugin, "other/view", 7, method, body);
         assert_eq!(single().method, ERROR);
@@ -367,6 +366,7 @@ fn answer(method: &str, result: Vec<u8>) -> Envelope {
 fn applied() -> Vec<u8> {
     to_pssz(&host::Applied {
         id: "1234".into(),
+        answers: None,
         block: Some(psibase_client_plugin::stamp::Stamp {
             number: 8,
             id: "head".into(),
@@ -375,16 +375,13 @@ fn applied() -> Vec<u8> {
 }
 
 #[test]
-fn approvals_precede_payment_and_the_transaction_is_atomic() {
+fn payment_approval_and_ticket_acceptance_are_atomic() {
     use tokens_client_api::{api::args as wallet, Address};
     let key = vec![4u8; 32];
     start();
     for approved in [false, true] {
         let args = (17u64, 55u32, 2u64, false, 3u32, 1200u64, key.clone());
         broker::request(plugin, "tickets/view", 11, "buy", to_pssz(&args));
-        let approve = answer("prepare_accept", Vec::new());
-        assert_eq!(approve.to, "nft");
-        assert_eq!(approve.body, to_pssz(&(55u32, "Accept ticket".to_string())));
         let decimal = answer("to_decimal", to_pssz(&"12.00".to_string()));
         assert_eq!(decimal.to, "tokens");
         assert_eq!(decimal.body, to_pssz(&(3u32, 1200u64)));
@@ -489,7 +486,7 @@ fn only_a_confirmed_scan_gives_admission() {
         assert_eq!((e, n, t), (event, id, issued));
         assert_ne!(nonce, 0);
         let evidence = &submit.evidence[0];
-        assert_eq!(evidence.verify_service, "verify-tkt");
+        assert_eq!(evidence.verify_service, "tickets+255");
         assert_eq!(&evidence.proof[..33], point.as_bytes());
         assert_eq!(&evidence.proof[33..], &code[8..]);
         if included {

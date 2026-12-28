@@ -7,7 +7,6 @@
     "dependencies": {
         "tokens": { "reason": "Choose a payment token and approve the exact price in Wallet." },
         "nft": { "reason": "Receive, transfer and offer tickets for resale." },
-        "home": { "reason": "Open saved passes and generate entry codes offline." },
-        "verify-tkt": { "reason": "Check each signed admission against the current ticket." }
+        "home": { "reason": "Open saved passes and generate entry codes offline." }
     }
 }

@@ -2,7 +2,7 @@
 
 Select **Test chain** and choose a script. Click **Run tests**. Open any row to see calls in order and the reason for an expected refusal. The service list includes code hashes. **Report JSON** downloads the results. Each run gets a new private copy of the same funded Psibase test state. No wallet or node is required.
 
-- **chain.json** drives 22 transactions. A one-seat event is created, sold, resold, transferred and checked in. It tests failed checkouts, unauthorized actions, visibility, pass expiry, changed signatures and replay. Admission takes the original 72-byte test presentation, asks the query service for the current binding and uses the Tickets scanner to recover proof. Both verifier services run before the chain consumes the ticket.
+- **chain.json** drives 22 transactions. A one-seat event is created, sold, resold, transferred and checked in. It tests failed checkouts, unauthorized actions, visibility, pass expiry, changed signatures and replay. Admission takes the original 72-byte test presentation, asks the query service for the current binding and uses the Tickets scanner to recover proof. On the pinned Psibase target, the app’s own validator at `tickets+255` checks the signature before the ledger accepts a matching claim. Check a deployed release separately. A reference scenario does not exercise newly compiled services.
 - **branch.chain.json** takes a checkpoint before an appointment. Query the roster, rewind, query it again, then move the clock beyond closing time and try to buy. Expand the query steps to see their answers. This is a useful starting point for new scenarios.
 
 **Try breaking a test.** In the second step of chain.json, change the sender from alice to other. Run the script again. The transaction must fail with the organizer-only rule. Undo the edit and repeat. The original scenario compares data against a reference run by native psitest. Any changed transaction, order, extra service or branch removes the full reference-match badge.
@@ -44,12 +44,12 @@ The optional top-level install array accepts up to four extra compatible Psibase
 
 ## Command line
 
-On a chain with the matching PsiDE command plugin, run the following from the project.
+Run these commands from the project root with a compatible browser available for the local checks. Inspect the discovered suites before running a specific case.
 
 ```sh
-clpsi pside test tickets
-clpsi pside test file tests/chain.json --report json
-clpsi pside test file tests/branch.chain.json
+psidk test . --list
+psidk test . --report json
+psidk test-ui .
 ```
 
-The offline CLI kit ships a test-chain.sh launcher that supplies the local modules and a temporary isolated clpsi profile. Use it when the network has an older PsiDE or when disconnected. Failures produce a nonzero exit code. Compare the report digest across hosts to detect divergence.
+Check the report for failures and skipped scenarios. A portable fixture test and a fresh deployment exercise distinct paths.

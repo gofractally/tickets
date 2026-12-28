@@ -1,5 +1,11 @@
 import { type EventInfo, type Ticket, when } from "./plugin";
 
+export class MissingPassSupport extends Error {
+    constructor() {
+        super("Home did not respond. Use a Home installation with ticket passes to prepare an entry code.");
+    }
+}
+
 type Reply = { publicKey?: string; ready?: boolean; offline?: boolean };
 export const homeOrigin = () =>
     location.protocol +
@@ -50,14 +56,11 @@ export function home(
         const timer = setTimeout(
             () => {
                 done();
-                reject(
-                    new Error(
-                        "Open the latest Psibase Home with offline ticket support.",
-                    ),
-                );
+                reject(new MissingPassSupport());
             },
-            ["status", "remove", "suspend", "reconcile"].includes(op)
-                ? 6000
+            op === "status" ? 2000
+                : op === "camera" ? 15000
+                : ["remove", "suspend", "reconcile"].includes(op) ? 6000
                 : 180000,
         );
         addEventListener("message", receive);

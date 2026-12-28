@@ -16,7 +16,7 @@
       "dependencies": [
         "nft",
         "tokens",
-        "verify-tkt"
+        "tickets+255"
       ]
     },
     {
@@ -27,7 +27,7 @@
       "dependencies": [
         "nft",
         "tokens",
-        "verify-tkt"
+        "tickets+255"
       ]
     },
     {
@@ -41,12 +41,10 @@
     },
     {
       "role": "verify",
-      "account": "verify-tkt",
+      "account": "tickets+255",
       "language": "rust",
       "source": "services/verify_tkt.rs",
-      "dependencies": [
-        "verify-r1"
-      ]
+      "dependencies": []
     },
     {
       "role": "types",

@@ -34,15 +34,9 @@
       ]
     },
     "transact": {
-      "sha256": "79152b381463b80b1a6bb59329d94d47fc41c6789a40526385b0e86c62cd1818",
+      "sha256": "c35085e6ee7d83fd679c0aa114600167b65e1fe4f83f2f93b755e7e1987a9747",
       "methods": [
         "getTransaction"
-      ]
-    },
-    "verify-r1": {
-      "sha256": "c7da75645a71435f8192a13c6afea47293acf99046a93f533cb08b2fbbcb0962",
-      "methods": [
-        "verifySys"
       ]
     }
   },

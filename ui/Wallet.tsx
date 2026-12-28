@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Poster } from "./art";
 import {
+    MissingPassSupport,
     type PassSnapshot,
     type Saved,
     framed,
@@ -33,13 +34,37 @@ import {
 import { useSession, why } from "./lib/session";
 import { Prices, payment } from "./Organize";
 
+// Probe without creating a key. A host that cannot answer must not block
+// purchases, or let the customer mistake an unbound ticket for a saved pass.
+export function usePassSupport(id?: number) {
+    const [result, set] = useState<{ id: number; supported: boolean }>();
+    useEffect(() => {
+        if (!framed() || !id) return;
+        let active = true;
+        void home("status", { nftId: id }).then(
+            () => active && set({ id, supported: true }),
+            () => active && set({ id, supported: false }),
+        );
+        return () => { active = false; };
+    }, [id]);
+    if (!framed() || !id) return false;
+    return result?.id === id ? result.supported : undefined;
+}
+
 export function Prepare({
     enabled,
     set,
+    support,
 }: {
     enabled: boolean;
+    support: boolean | undefined;
     set: (v: boolean) => void;
 }) {
+    if (support === undefined) return <small role="status">Checking offline entry…</small>;
+    if (!support && framed()) return (
+        <small role="status">Offline entry is unavailable here. You can still receive the ticket.
+            Prepare its entry code in a Home installation with ticket passes before you arrive.</small>
+    );
     return framed() ? (
         <label className="option">
             <input
@@ -78,9 +103,11 @@ function Owned({
         revision: bigint;
         state: Saved;
         error?: string;
+        unavailable?: boolean;
     }>();
     const id = t.id,
         incoming = t.owner !== desk.me;
+    const support = usePassSupport(incoming ? id : undefined);
     const last = useRef<PassSnapshot | undefined>(undefined);
     const state = local?.revision === t.revision ? local.state : undefined;
     const ended = now() >= e.ends;
@@ -106,8 +133,9 @@ function Owned({
         };
         void work().catch((err) => {
             if (last.current === pass) {
-                last.current = undefined;
-                set({ revision: t.revision, state: "none", error: why(err) });
+                const unavailable = err instanceof MissingPassSupport;
+                if (!unavailable) last.current = undefined;
+                set({ revision: t.revision, state: "none", error: why(err), unavailable });
             }
         });
     }, [block, t, e, incoming, pending]);
@@ -163,14 +191,15 @@ function Owned({
                 ) : incoming ? (
                     <>
                         <strong>Gift from @{t.owner}</strong>
-                        <Prepare enabled={prepare} set={toggle} />
+                        <Prepare enabled={prepare} set={toggle} support={support} />
                         <button
+                            disabled={support === undefined}
                             onClick={() =>
                                 run(
                                     async () =>
                                         plugin.call("accept", {
                                             id,
-                                            key: await register(id, prepare),
+                                            key: await register(id, !!support && prepare),
                                         }),
                                     "Ticket accepted.",
                                 )
@@ -188,26 +217,19 @@ function Owned({
                                 : "Offered to @" + t.offered}
                         </strong>
                         <small>
-                            Entry is paused until you withdraw the offer.
+                            Entry is paused. To cancel a pending offer, submit
+                            NFT’s uncredit action for ticket #{id} as its owner.
+                            This NFT plugin cannot cancel offers here.
                         </small>
-                        <button
-                            className="alt"
-                            onClick={() =>
-                                run(
-                                    () => plugin.call("withdraw", { id }),
-                                    "Offer withdrawn.",
-                                )
-                            }
-                        >
-                            Withdraw offer
-                        </button>
                     </>
                 ) : ended ? (
                     <strong>Event ended</strong>
                 ) : (
                     <>
                         {!framed() ? (
-                            <Prepare enabled={false} set={toggle} />
+                            <Prepare enabled={false} set={toggle} support={false} />
+                        ) : local?.revision === t.revision && local.unavailable ? (
+                            <small role="status">{local.error}</small>
                         ) : (
                             <>
                                 {state === "ready" ? (
@@ -292,7 +314,8 @@ function Owned({
                                 <small>
                                     Offering pauses entry. A recipient with
                                     automatic acceptance takes ownership
-                                    immediately.
+                                    immediately. To cancel a pending offer you
+                                    will need NFT’s uncredit action outside Tickets.
                                 </small>
                                 {pane === "give" ? (
                                     <label>
@@ -381,7 +404,7 @@ export function Wallet({ active }: { active: boolean }) {
         <div hidden={!active}>
             <h1>My tickets</h1>
             <p className="lead">
-                In airplane mode, open <b>My Tickets</b> in Psibase Home.
+                For passes marked Ready offline, open <b>My Tickets</b> in Psibase Home in airplane mode.
             </p>
             {!desk.tickets.length ? (
                 <div className="empty">

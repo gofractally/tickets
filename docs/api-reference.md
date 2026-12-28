@@ -63,7 +63,7 @@ Buy one new ticket or settle one resale between the sale time and the event end.
 
 `consume(event: u64, id: u32, issued: u32, scan: u64)`
 
-An appointed usher admits one guest during the entry window. The transaction must include the matching verify-tkt claim and proof from the holder’s signed presentation. A listed, offered, already used or unbound NFT cannot be admitted.
+An appointed usher admits one guest during the entry window. The transaction must include the matching tickets+255 claim and proof from the holder’s signed presentation. A listed, offered, already used or unbound NFT cannot be admitted.
 
 - **event**  Event ID selected by the usher. The ticket must belong to this event.
 - **id**  NFT ID from the guest’s 72-byte presentation.
@@ -106,7 +106,7 @@ The tickets account registers its NFT issuer policy for offers, withdrawals, acc
 
 `list(id: u32, prices: [Price])`
 
-An owner sets or replaces the resale price of an unused ticket before its event ends. First offer the NFT to tickets. The owner retains title until settlement and can withdraw the offer to cancel the listing.
+An owner sets or replaces the resale price of an unused ticket before its event ends. First offer the NFT to tickets. The owner retains title until settlement and can cancel the pending offer using the NFT service’s uncredit action through an authorized client.
 
 - **id**  NFT ID that the sender owns and has offered to the tickets account.
 - **prices**  One to eight alternative prices. Each must use a distinct, active token with built-in transfers and reads, a positive integer amount in its smallest units and immediate payment enabled for the seller.
@@ -281,15 +281,15 @@ Public notice that a ticket’s gate data may be stale. It reveals the NFT ID bu
 
 ### verifySys
 
-`verifySys(transactionHash: hex, claim: Claim, proof: hex)`
+`verifySys(transactionHash: hex, claim: Claim, proof: hex) → bool`
 
 Verify the holder’s P-256 signature for a Tickets admission claim. The usher authorizes the surrounding transaction separately. The consume action still checks the event, roster, ticket revision and presentation time.
 
 - **transactionHash**  Transaction digest supplied by the verification runtime. This verifier checks the separate application digest in claim instead.
-- **claim**  A verify-tkt claim with exactly 64 bytes of rawData. Its first 32 bytes commit to the admission public key and the next 32 identify the signed presentation digest.
+- **claim**  A tickets+255 claim with exactly 64 bytes of rawData. Its first 32 bytes commit to the admission public key and the next 32 identify the signed presentation digest.
 - **proof**  Exactly 97 bytes encoded as hex. Concatenate the 33-byte compressed P-256 public key and the 64-byte canonical low-S signature. The scanner constructs this proof.
 
-**Returns**  No value. Verification aborts on malformed evidence, a key commitment mismatch or an invalid signature. Verification alone does not consume a ticket.
+**Returns**  Returns true for a valid proof and false for malformed evidence, a key commitment mismatch or an invalid signature. Verification alone does not consume a ticket.
 
 ## Queries
 
@@ -665,17 +665,17 @@ Incoming request routed by http-server to tickets+1. Account identity is passed 
 
 `AccountNumber = { value: u64 }`
 
-Service identity used to select a verifier for a transaction claim.
+The Claim wire type retains the AccountNumber field shape. In this field the eight bytes represent a stored code ID.
 
-**Returns**  value is a packed 64-bit Psibase account identifier. An admission claim names verify-tkt.
+**Returns**  For an admission claim, use the eight-byte code ID of the current validator on tickets+255, as resolved by the host.
 
 ### Claim
 
 `Claim = { service: AccountNumber, rawData: hex }`
 
-Admission claim checked by verify-tkt and matched by tickets.consume against the current chain, ticket, owner, binding and issue time.
+Admission claim checked by tickets+255 and matched by tickets.consume against the current chain, ticket, owner, binding and issue time.
 
-**Returns**  service selects verify-tkt. rawData is a 64-byte hex payload containing the 32-byte public-key commitment followed by the 32-byte digest of the signed statement.
+**Returns**  service holds the current stored code ID of tickets+255. rawData is a 64-byte hex payload containing the 32-byte public-key commitment followed by the 32-byte digest of the signed statement.
 
 ## GraphQL types
 

@@ -2,8 +2,8 @@
   "format": "psibase.explorer",
   "version": 1,
   "schemas": {
-    "schema/tickets.json": {
-      "sha256": "8479a1a6982daa675e3dfd7cd7a1a9a2e1c7c91fb11495079087a18b34fb4392",
+    "server/tickets.schema.json": {
+      "sha256": "b9a1c1e3b9c6f04d2543ee57e962e6f61a30b4c83312007d7c42fa3a549c000a",
       "entries": {
         "Actions/tickets/assign": {
           "description": "An organizer appoints or removes one usher for an event. Repeat for additional ushers. An organizer who scans must also hold an appointment.",
@@ -39,7 +39,7 @@
           "example": "{\"event\": 7, \"id\": 101, \"revision\": 1, \"resale\": false, \"token\": 1, \"amount\": 1250}"
         },
         "Actions/tickets/consume": {
-          "description": "An appointed usher admits one guest during the entry window. The transaction must include the matching verify-tkt claim and proof from the holder’s signed presentation. A listed, offered, already used or unbound NFT cannot be admitted.",
+          "description": "An appointed usher admits one guest during the entry window. The transaction must include the matching tickets+255 claim and proof from the holder’s signed presentation. A listed, offered, already used or unbound NFT cannot be admitted.",
           "params": {
             "event": "Event ID selected by the usher. The ticket must belong to this event.",
             "id": "NFT ID from the guest’s 72-byte presentation.",
@@ -70,7 +70,7 @@
           "returns": "No value. Repeating setup preserves events, issued tickets, admission bindings, receipts and counters."
         },
         "Actions/tickets/list": {
-          "description": "An owner sets or replaces the resale price of an unused ticket before its event ends. First offer the NFT to tickets. The owner retains title until settlement and can withdraw the offer to cancel the listing.",
+          "description": "An owner sets or replaces the resale price of an unused ticket before its event ends. First offer the NFT to tickets. The owner retains title until settlement and can cancel the pending offer using the NFT service’s uncredit action through an authorized client.",
           "params": {
             "id": "NFT ID that the sender owns and has offered to the tickets account.",
             "prices": "One to eight alternative prices. Each must use a distinct, active token with built-in transfers and reads, a positive integer amount in its smallest units and immediate payment enabled for the seller."
@@ -203,8 +203,8 @@
         }
       }
     },
-    "schema/tickets-rpc.json": {
-      "sha256": "c17d4d5cd13bc00c58ad3fa86019705f076f5dabb4297885aca2cff946982638",
+    "server/tickets-query.schema.json": {
+      "sha256": "3efbd58be84f6d3a7b9fe0f6f62dbb2f66963b8330d505dc7b5b98ff811b87c0",
       "entries": {
         "Actions/tickets+1/serveSys": {
           "description": "Serve the Tickets query endpoint or a file from the app site. Only http-server can call this entry point. A proxy request has no authenticated reader and receives only public data.",
@@ -239,7 +239,7 @@
       }
     },
     "schema/tickets.ui-events.json": {
-      "sha256": "b8480eacaccf50d25ecebf1334eb0e21619a7bfbae5b1a56ef31440c9d6ddb59",
+      "sha256": "d25741793459833505b4bd6f07aa44a7fda3033f31d6b457d0198544f8c9e499",
       "entries": {
         "UI events/tickets/Event": {
           "description": "Public notification when an organizer publishes an event or a buyer receives a newly issued ticket.",
@@ -314,32 +314,32 @@
         }
       }
     },
-    "schema/verify-tkt.json": {
-      "sha256": "4e8fd377b35f1ae685f5af2d4a022bd11afdaf87657a2ef2c532f03a84cefb77",
+    "server/tickets-validate.schema.json": {
+      "sha256": "9d96f077300e011692c10a54bfb4f038d25928388d9ee9da4855f66ab470e03e",
       "entries": {
-        "Actions/verify-tkt/verifySys": {
+        "Actions/tickets+255/verifySys": {
           "description": "Verify the holder’s P-256 signature for a Tickets admission claim. The usher authorizes the surrounding transaction separately. The consume action still checks the event, roster, ticket revision and presentation time.",
           "params": {
             "transactionHash": "Transaction digest supplied by the verification runtime. This verifier checks the separate application digest in claim instead.",
-            "claim": "A verify-tkt claim with exactly 64 bytes of rawData. Its first 32 bytes commit to the admission public key and the next 32 identify the signed presentation digest.",
+            "claim": "A tickets+255 claim with exactly 64 bytes of rawData. Its first 32 bytes commit to the admission public key and the next 32 identify the signed presentation digest.",
             "proof": "Exactly 97 bytes encoded as hex. Concatenate the 33-byte compressed P-256 public key and the 64-byte canonical low-S signature. The scanner constructs this proof."
           },
-          "returns": "No value. Verification aborts on malformed evidence, a key commitment mismatch or an invalid signature. Verification alone does not consume a ticket."
+          "returns": "Returns true for a valid proof and false for malformed evidence, a key commitment mismatch or an invalid signature. Verification alone does not consume a ticket."
         },
-        "Types/verify-tkt/AccountNumber": {
-          "description": "Service identity used to select a verifier for a transaction claim.",
+        "Types/tickets+255/AccountNumber": {
+          "description": "The Claim wire type retains the AccountNumber field shape. In this field the eight bytes represent a stored code ID.",
           "params": {},
-          "returns": "value is a packed 64-bit Psibase account identifier. An admission claim names verify-tkt."
+          "returns": "For an admission claim, use the eight-byte code ID of the current validator on tickets+255, as resolved by the host."
         },
-        "Types/verify-tkt/Claim": {
-          "description": "Admission claim checked by verify-tkt and matched by tickets.consume against the current chain, ticket, owner, binding and issue time.",
+        "Types/tickets+255/Claim": {
+          "description": "Admission claim checked by tickets+255 and matched by tickets.consume against the current chain, ticket, owner, binding and issue time.",
           "params": {},
-          "returns": "service selects verify-tkt. rawData is a 64-byte hex payload containing the 32-byte public-key commitment followed by the 32-byte digest of the signed statement."
+          "returns": "service holds the current stored code ID of tickets+255. rawData is a 64-byte hex payload containing the 32-byte public-key commitment followed by the 32-byte digest of the signed statement."
         }
       }
     },
     "schema/node.graphql": {
-      "sha256": "04fa839e5b7a561177333fb8f628aa14824ab806da8e46e738f749f57dfd250f",
+      "sha256": "6a4f43cfae67448dc268010a744d600dc168d7e55d971d9c692b81e0594a461f",
       "entries": {
         "Queries/Query/brochure": {
           "description": "Fetch the organizer’s public event brochure separately from the event list. Treat the returned Markdown as publisher content.",
@@ -475,7 +475,7 @@
       }
     },
     "schema/schema.graphql": {
-      "sha256": "028187d4d41f9fd1809848684c5d1dac3233ab06c061735fb4b780ac2dde970d",
+      "sha256": "6272b9c23549c9623ee2e1b6f7d951ad888628b003e08f27b6ff2b2977e96335",
       "entries": {
         "Queries/Query/token": {
           "description": "Look up a token’s current Wallet display information through the client plugin. Use the numeric ID for payment and precision for formatting.",
@@ -510,7 +510,7 @@
   "files": {
     "schema/tickets.ui-events.json": "b8480eacaccf50d25ecebf1334eb0e21619a7bfbae5b1a56ef31440c9d6ddb59",
     "schema/schema.graphql": "028187d4d41f9fd1809848684c5d1dac3233ab06c061735fb4b780ac2dde970d",
-    "schema/verify-tkt.json": "4e8fd377b35f1ae685f5af2d4a022bd11afdaf87657a2ef2c532f03a84cefb77",
+    "schema/tickets+255.json": "4e8fd377b35f1ae685f5af2d4a022bd11afdaf87657a2ef2c532f03a84cefb77",
     "schema/schema.bin": "8b386cfb44f48259771d309d4d87ad90a27681b3617d5c848018acda0c4b9252",
     "schema/tickets.json": "8479a1a6982daa675e3dfd7cd7a1a9a2e1c7c91fb11495079087a18b34fb4392",
     "schema/tickets-rpc.json": "c17d4d5cd13bc00c58ad3fa86019705f076f5dabb4297885aca2cff946982638",

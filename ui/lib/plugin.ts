@@ -29,7 +29,6 @@ export type Methods = {
     send: Call<Id & { to: string }>;
     accept: Call<Binding>;
     list: Call<Id & { prices: Price[] }>;
-    withdraw: Call<Id>;
     bind: Call<Binding & { revision: string }>;
     consume: Call<{ event: string; code: Uint8Array }>;
 };

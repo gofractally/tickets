@@ -8,7 +8,7 @@ pub mod query;
 /// Service account that issues tickets and enforces their admission rules.
 pub const TICKETS: AccountNumber = AccountNumber::new(psibase::account_raw!("tickets"));
 /// Only claims assigned to this verifier can authorize admission.
-pub const VERIFY_TKT: AccountNumber = AccountNumber::new(psibase::account_raw!("verify-tkt"));
+pub const VERIFY_TKT: AccountNumber = AccountNumber::new(psibase::account_raw!("tickets+255"));
 pub const MAX_TITLE: usize = 120;
 pub const MAX_VENUE: usize = 240;
 pub const MAX_ZONE: usize = 64;

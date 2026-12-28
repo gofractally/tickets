@@ -90,7 +90,7 @@ fn ticket_picture(chain: psibase::Chain) -> Result<(), psibase::Error> {
             step("scan the code", |c| {
                 let t = ticket(c);
                 let issued = now(c);
-                let (claim, proof) = evidence(&t, issued);
+                let (claim, proof) = evidence(c, &t, issued);
                 let code = [&NFT.to_le_bytes()[..], &issued.to_le_bytes(), &proof[33..]].concat();
                 let scanned = Presentation::decode(&code)
                     .unwrap()

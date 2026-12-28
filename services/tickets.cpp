@@ -1,6 +1,7 @@
 #include "tickets.hpp"
 
 #include <psibase/crypto.hpp>
+#include <psibase/checker.hpp>
 #include <services/system/Accounts.hpp>
 #include <services/system/Transact.hpp>
 #include <services/user/Nft.hpp>
@@ -34,7 +35,7 @@ namespace UserService
    namespace
    {
       constexpr auto issuer = Tickets::service;
-      constexpr auto verify = Account("verify-tkt");
+      constexpr auto verify = Account(issuer, 255);
       enum Movement : u8 { Offered = 1, TakenBack = 2, Taken = 4, Burned = 8 };
       constexpr u8 all = Offered | TakenBack | Taken | Burned;
 
@@ -139,9 +140,14 @@ namespace UserService
          auto digest = sha256(data.data(), data.size());
          std::vector<char> claim(t.key.begin(), t.key.end());
          claim.insert(claim.end(), digest.begin(), digest.end());
+         // The app owns +255. Read the deployed code hash on the chain.
+         auto validator = Native::tables(KvMode::read).open<CodeTable>().get(verify);
+         check(validator && validator->vmType == 0 && validator->codeHash != Checksum256{},
+               "ticket validator unavailable");
+         auto checker = codeId(validator->codeHash);
          auto tx = to<Transact>().getTransaction();
          for (const auto& c : tx.claims)
-            if (c.service == verify && c.rawData == claim) return true;
+            if (claimedCodeId(c) == checker && c.rawData == claim) return true;
          return false;
       }
 
@@ -526,7 +532,7 @@ namespace UserService
    }
 
    /// @action consume
-   /// @brief Admit the holder once using the current ticket binding and a signed presentation verified by verify-tkt.
+   /// @brief Admit the holder once using the current ticket binding and a signed presentation verified by the Tickets validator.
    /// @param event Event where the usher is checking admission.
    /// @label event EventId
    /// @param id Ticket NFT presented by the holder.

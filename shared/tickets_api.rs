@@ -36,8 +36,6 @@ interface! {
         fn accept(id: u32, key: Vec<u8>) -> String;
         /// Put a ticket up for resale.
         fn list(id: u32, prices: Vec<Price>) -> String;
-        /// Take a pending gift or resale back.
-        fn withdraw(id: u32) -> String;
         /// Replace the key commitment or remove it with an empty value.
         fn bind(id: u32, revision: u64, key: Vec<u8>) -> String;
         /// Check one 72-byte entry code against the selected event.

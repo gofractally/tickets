@@ -80,7 +80,7 @@ fn price(amount: u64, precision: u8, label: &str) -> String {
     let at = digits.len() - precision as usize;
     format!("{}.{} {label}", &digits[..at], &digits[at..])
 }
-const HELP:&str="read EVENT · buy EVENT TOKEN · resale NFT TOKEN · send NFT ACCOUNT\naccept NFT · list NFT TOKEN=UNITS[,TOKEN=UNITS] · withdraw NFT\nassign EVENT ACCOUNT · revoke EVENT ACCOUNT · roster EVENT [AFTER]\npage AFTER · close · quit\ncreate TITLE|VENUE|ZONE|START|END|SALE|CAPACITY|TOKEN=UNITS|MARKDOWN\nUse Unix seconds and integer token base units. Prepare and scan in Tickets on your phone.";
+const HELP:&str="read EVENT · buy EVENT TOKEN · resale NFT TOKEN · send NFT ACCOUNT\naccept NFT · list NFT TOKEN=UNITS[,TOKEN=UNITS]\nassign EVENT ACCOUNT · revoke EVENT ACCOUNT · roster EVENT [AFTER]\npage AFTER · close · quit\ncreate TITLE|VENUE|ZONE|START|END|SALE|CAPACITY|TOKEN=UNITS|MARKDOWN\nUse Unix seconds and integer token base units. Prepare and scan in Tickets on your phone.";
 fn refresh(d: &mut Desk, answer: live::Live) -> Result<()> {
     let data =
         match desk::read(&answer.answer).map_err(|_| Error::new("Invalid Tickets response"))? {
@@ -385,9 +385,6 @@ async fn command(text: &str) -> Result<String> {
         }
         ["list", id, prices] => {
             plugin.list(number(id)?, quotes(prices)?).await?;
-        }
-        ["withdraw", id] => {
-            plugin.withdraw(number(id)?).await?;
         }
         [what @ ("assign" | "revoke"), event, user] => {
             plugin

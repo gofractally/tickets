@@ -21,7 +21,6 @@ Tokens = "0.29.0"
 Nft = "0.29.0"
 Transact = "0.29.0"
 AppStore = "0.29.0"
-VerifyR1 = "0.29.0"
 
 [lib]
 path = "tickets_package.rs"

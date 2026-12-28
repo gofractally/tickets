@@ -160,11 +160,8 @@ impl ApiHandler for Tickets {
         if id == 0 {
             return Err(Error::new("Choose a nonzero NFT number"));
         }
-        // Obtain both decisions before asking either plugin to spend
-        // its one-time approval on the shared transaction.
-        nft()
-            .prepare_accept(id, "Accept ticket".to_string())
-            .await?;
+        // The pinned NFT plugin accepts the incoming ticket inside the
+        // same transaction, once the user has approved the payment.
         let written = wallet().to_decimal(token, amount).await?;
         let tx = host::open_transaction().await?;
         let ready = async {
@@ -231,14 +228,6 @@ impl ApiHandler for Tickets {
         .await;
         finish(tx, ready).await
     }
-    async fn withdraw(&self, id: u32) -> Result<String> {
-        signed()?;
-        let tx = host::open_transaction().await?;
-        let ready = nft()
-            .withdraw(tx.handle(), id, "Withdraw ticket".into())
-            .await;
-        finish(tx, ready).await
-    }
     async fn bind(&self, id: u32, revision: u64, key: Vec<u8>) -> Result<String> {
         signed()?;
         commitment(&key)?;
@@ -254,7 +243,7 @@ impl ApiHandler for Tickets {
         let scan = u64::from_le_bytes(random_bytes()?).max(1);
         let mut tx = host::transaction();
         tx.add("consume", to_pssz(&(event, id, pass.issued, scan)));
-        tx.evidence("verify-tkt", evidence.claim, evidence.proof);
+        tx.evidence("tickets+255", evidence.claim, evidence.proof);
         let pending = Pending::start();
         match tx.submit().await {
             Ok(sent) if sent.block.as_ref().is_some_and(|b| b.number > 0) => {

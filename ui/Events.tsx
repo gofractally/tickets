@@ -23,7 +23,7 @@ import {
 import { go, useLive, useSession } from "./lib/session";
 import { Markdown } from "./markdown";
 import { payment } from "./Organize";
-import { Prepare } from "./Wallet";
+import { Prepare, usePassSupport } from "./Wallet";
 
 function Checkout({
     event: e,
@@ -34,6 +34,9 @@ function Checkout({
 }) {
     const { desk, plugin, run } = useSession();
     const [prepare, toggle] = useState(framed);
+    const [newId] = useState(() => crypto.getRandomValues(new Uint32Array(1))[0] || 1);
+    const id = listing?.id ?? newId;
+    const support = usePassSupport(desk.me && listing?.seller !== desk.me ? id : undefined);
     const offer = listing ?? e;
     const [picked, pick] = useState(offer.prices[0]?.token);
     const price =
@@ -41,10 +44,7 @@ function Checkout({
     const own = listing?.seller === desk.me;
     const checkout = () =>
         run(async () => {
-            const id =
-                listing?.id ??
-                (crypto.getRandomValues(new Uint32Array(1))[0] || 1);
-            const key = await register(id, prepare);
+            const key = await register(id, !!support && prepare);
             await plugin.call("buy", {
                 event: String(e.id),
                 id,
@@ -88,8 +88,8 @@ function Checkout({
                 <p>Sign in to buy.</p>
             ) : (
                 <>
-                    <Prepare enabled={prepare} set={toggle} />
-                    <button onClick={checkout}>
+                    <Prepare enabled={prepare} set={toggle} support={support} />
+                    <button disabled={support === undefined} onClick={checkout}>
                         <Ticket />
                         Buy for {format(price)}
                     </button>

@@ -40,6 +40,13 @@ fn send(
         actions,
         claims,
     };
+    // This fixture carries just the app proof, with no account signature.
+    // Budget the full verifier work using the chain's current pricing.
+    tx.tapos.claimBudget = claim_gas::budget(
+        chain.signing_head().expect("test chain signing head").pair(),
+        &vec![100_000_000; tx.claims.len()],
+    )
+    .expect("claim budget");
     chain.fill_tapos(&mut tx, 2);
     chain.push(&SignedTransaction {
         transaction: psio::pssz::Nested::new(&tx).unwrap(),
@@ -148,7 +155,7 @@ fn ticket(chain: &Chain) -> Ticket {
         .unwrap()
         .data
 }
-fn evidence(t: &Ticket, issued: u32) -> (Claim, Vec<u8>) {
+fn evidence(chain: &Chain, t: &Ticket, issued: u32) -> (Claim, Vec<u8>) {
     let ctx = t.context.as_slice().try_into().unwrap();
     let digest = tickets_core::statement(ctx, issued);
     let sig: Signature = key().sign_prehash(&digest).unwrap();
@@ -161,7 +168,7 @@ fn evidence(t: &Ticket, issued: u32) -> (Claim, Vec<u8>) {
     proof.extend_from_slice(&low.to_bytes());
     (
         Claim {
-            service: VERIFY_TKT,
+            service: AccountNumber::new(u64::from_le_bytes(chain.code_id_of(VERIFY_TKT).unwrap())),
             rawData: [&t.key[..], &digest[..]].concat(),
         },
         proof,
@@ -371,34 +378,34 @@ fn admission_uses_the_signed_second_and_winning_usher_only(
         .error_text()
         .unwrap()
         .contains("invalid entry code"));
-    let stale = evidence(&old, issued);
+    let stale = evidence(&chain, &old, issued);
     user.bind(NFT, old.revision, hash()).get()?;
     assert!(scan(DOOR, 2, issued, Some(stale))
         .error_text()
         .unwrap()
         .contains("invalid entry code"));
     let current = ticket(&chain);
-    let mut bad = evidence(&current, issued);
+    let mut bad = evidence(&chain, &current, issued);
     bad.1[73] ^= 1;
     assert!(scan(DOOR, 3, issued, Some(bad)).error_text().is_some());
     host.assign(event, OTHER, false).get()?;
     assert!(ask(&chain, OTHER, &q)["scan"].is_null());
-    assert!(scan(OTHER, 4, issued, Some(evidence(&current, issued)))
+    assert!(scan(OTHER, 4, issued, Some(evidence(&chain, &current, issued)))
         .error_text()
         .unwrap()
         .contains("usher not assigned"));
     let expired = now(&chain) - 60;
-    assert!(scan(DOOR, 5, expired, Some(evidence(&current, expired)))
+    assert!(scan(DOOR, 5, expired, Some(evidence(&chain, &current, expired)))
         .error_text()
         .unwrap()
         .contains("expired"));
     let issued = now(&chain);
-    assert!(scan(DOOR, 6, issued + 1, Some(evidence(&current, issued)))
+    assert!(scan(DOOR, 6, issued + 1, Some(evidence(&chain, &current, issued)))
         .error_text()
         .unwrap()
         .contains("invalid entry code"));
-    scan(DOOR, 7, issued, Some(evidence(&current, issued))).ok()?;
-    assert!(scan(DOOR, 8, issued, Some(evidence(&current, issued)))
+    scan(DOOR, 7, issued, Some(evidence(&chain, &current, issued))).ok()?;
+    assert!(scan(DOOR, 8, issued, Some(evidence(&chain, &current, issued)))
         .error_text()
         .unwrap()
         .contains("already used"));

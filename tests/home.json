@@ -2,7 +2,6 @@
   { "as": "bob" },
   { "click": "Winter market" },
   { "click": "Buy for" },
-  { "approve": "nft" },
   { "approve": "tokens" },
   { "receipt": "tickets.buy" },
   { "see": "Ready offline" },

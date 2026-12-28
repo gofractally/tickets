@@ -596,7 +596,7 @@ pub mod service {
     }
 
     /// @action consume
-    /// @brief Admit the holder once using the current ticket binding and a signed presentation verified by verify-tkt.
+    /// @brief Admit the holder once using the current ticket binding and a signed presentation verified by the Tickets validator.
     /// @param event Event where the usher is checking admission.
     /// @label event EventId
     /// @param id Ticket NFT presented by the holder.
@@ -642,12 +642,20 @@ pub mod service {
         let context = tickets_core::context(current.chainId, event, id, t.owner, t.revision, key);
         let message = tickets_core::statement(context, issued);
         let claim = [key, message].concat();
+        // The app controls its own validator. A transaction names that code
+        // by its current stored hash. A stale or unrelated claim has no effect.
+        let native = KvHandle::new(DbId::Native, &[], KvMode::Read);
+        let validator = kv_get::<CodeRow, _>(&native, &code_key(tickets_core::VERIFY_TKT))
+            .unwrap()
+            .filter(|row| row.vmType == 0 && row.codeHash != [0; 32])
+            .unwrap_or_else(|| abort_message("ticket validator unavailable"));
+        let checker = code_id(&validator.codeHash);
         require(
             transact::Wrapper::call()
                 .getTransaction()
                 .claims
                 .iter()
-                .any(|c| c.service == tickets_core::VERIFY_TKT && c.rawData == claim),
+                .any(|c| claimed_code_id(c) == checker && c.rawData == claim),
             "invalid entry code",
         );
         let receipt = Receipt {
