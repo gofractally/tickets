@@ -2,25 +2,37 @@
 
 Create events, sell NFT tickets in one or more tokens, transfer or resell them and check guests in with signed, expiring QR codes. The guest can prepare their phone before going offline in a compatible Home installation. The Usher needs a network connection to confirm each admission.
 
-## Run this checkout’s tests
-
-In a version of PsiDE with the **Tests** view, choose **Open from GitHub** and enter **gofractally/tickets**. On Mac, choose **Clone with Git**. From the editor, open **Tests**, select this checkout under **Workspace** and choose **Run all**. Choose **Discover** to run an individual suite or case. PsiDE reads [the test manifest](tests/pside.json) and the tests from this checkout. No example bundle or deployment is required.
-
-Run all checks to exercise the browser cases and local chain scenarios. The scenarios use the SDK’s pinned service Wasm. Run the Home tests below to exercise an edited service build.
-
 ## Open in PsiDE
 
-Select **Open → Open from GitHub**, find **gofractally/tickets**, choose a branch and select **Open as new project**. You can also open a local checkout of [Tickets](https://github.com/gofractally/tickets). The project uses the PsiDE SDK identified by `pside.lock`. The SDK supplies the compiler, locked crates and Psibase libraries. The repository includes the app's own source, interface locks, tests and store assets.
+[app.toml](app.toml) defines the account, service roles, UI entry point, site policy and dependencies. [pside.lock](pside.lock) identifies the SDK profile. [dependencies.lock](dependencies.lock) pins the interfaces used to call other apps.
 
-Choose **Build** to compile the selected ledger, shared services, client plugin, terminal view, schemas, React page and four PQL queries. The preview uses a local test chain. **Test chain** runs the scripted scenarios in a separate chain. See [the script guide](tests/README.md) to change an actor, test a refusal, or compare a PQL answer in the browser and psidk.
+In a connected PsiDE, choose **Open**, find **gofractally/tickets**, choose a branch and select **Open as new project**. To work from a checkout, run `psidk web` with [PsiSDK](https://github.com/gofractally/psisdk#standalone-sdk) installed. Follow the local link, choose **Open → Choose local folder…** and select the folder containing `app.toml`. Install both compiler packs before working offline. The C++ ledger shares Rust components with the Rust ledger.
+
+Choose **Build** to compile the selected ledger, query service, validator, client plugin, terminal view, schemas, React page and four PQL queries. Choose **Verify → Current build → Verify** for a clean rebuild. To check an exported archive, select **Release ZIP** in the verification dialog.
+
+## Run the tests
+
+The [test manifest](tests/suite.json) selects [tests/web.ts](tests/web.ts). Run `psidk test . --list` to discover cases and `psidk test . --report json` to run the browser checks and local chain scenarios. In PsiDE editions with a **Tests** view, choose this checkout under **Workspace**, then **Run all**.
+
+Choose **Test chain** for scripts against the SDK’s pinned service binaries. Use **Test UI** in a compatible Home preview to exercise the service you just built. See the [test guide](tests/README.md) for the distinction and the available scenarios.
 
 ## Compare Rust and C++
 
-Choose **Services** in Application View. Open `services/tickets.rs` and `services/tickets.cpp` to compare the same nine ledger actions. Select **Rust** or **C++** and build. This changes `implementation` in `pside.json`, which also selects the implementation for psidk. Both source trees are included in every snapshot. One ledger is installed as @tickets in each preview. Changing the service starts a fresh test ledger.
+Open [services/tickets.rs](services/tickets.rs) and [services/tickets.cpp](services/tickets.cpp) under **Services** in Application View. Select **Rust** or **C++** and build again. The selector changes the `[service]` table in the editor’s copy of `app.toml`. Both versions of the source stay in the project.
+
+- **Rust** uses an empty `[service]` table. The default crate is [service/Cargo.toml](service/Cargo.toml), which points at `../services/tickets.rs`.
+- **C++** adds `source = "services/tickets.cpp"` under `[service]`. Remove that line to return to the default Rust crate.
+
+For a terminal comparison, edit the same table in your checkout or create two fresh projects from the SDK’s pinned Tickets example. The example can be at a different revision from the checkout.
+
+```sh
+psidk new ../tickets-rust --example tickets --implementation rust
+psidk new ../tickets-cpp --example tickets --implementation cpp
+```
+
+Build and verify each project in a separate output folder. Compare Rust with Rust and C++ with C++ across the browser and terminal. The two languages produce different ledger binaries.
 
 The SDK compiles the C++23 ledger with Clang and wasm-ld in Wasm. The PSIO declarations in `services/tickets.hpp` define the service and its tables. The code in `services/tickets.cpp` calls Tokens and NFT directly with typed C++ wrappers. Compile-time checks compare those wrappers with the methods pinned in `dependencies.lock`. The C++ table layout matches `services/tickets_tables.rs`, so both ledgers work with the same Rust query service, admission verifier, client plugin, CLI and React interface. The files under `shared/` hold the public Rust types and API.
-
-Use **Test UI** to exercise a build in a supported preview. The **Test chain** scripts use a separate reference fixture. For a terminal comparison, select each implementation in turn, build into distinct folders and verify each independently. The two languages compile to different ledger binaries.
 
 ## Check Home support
 
@@ -36,7 +48,7 @@ In the Home frame, start with @bob, open Winter market and buy a ticket. Approve
 
 Expand **Services** and choose **tickets.rs** to edit the event ledger. Select **Editor settings → Key bindings → Vim** for modal editing. **Git** records a local snapshot. **Source** exports the entire working tree, including both implementations. **Release ZIP** includes the built website, listing, service and client modules and the full project snapshot in `source/`. Check for private data before sharing.
 
-The App Store profile and repository link are in `release/profile.json`. The listing and screenshots are in `release/appstore/`. The manifest is `release/psibase.json`. These files are inputs to the release. The compiler generates the Wasm modules and schemas.
+Edit [profile.json](profile.json) for the App Store profile and repository link, [appstore/listing.md](appstore/listing.md) for the listing and [appstore/img/](appstore/img/) for screenshots. The SDK generates the deployment manifest, Wasm modules and schemas in the release directory.
 
 ## Follow a purchase
 
@@ -48,7 +60,7 @@ The App Store profile and repository link are in `release/profile.json`. The lis
 
 ## Run an edited service
 
-In `services/tickets.rs`, find `let data = Event {`. Add the following line just before it, build again and start a fresh sample chain.
+With the Rust service selected, open `services/tickets.rs` and find `let data = Event {`. Add the following line just before it, build again and start a fresh sample chain.
 
 ```rust
 let title = format!("Local Rust · {}", title);
@@ -64,7 +76,7 @@ In the generated app folder, `psibase.json` maps `server/tickets.wasm` to `""`, 
 
 ## Repeat a release build
 
-In PsiDE, choose **Build** and verify the release ZIP. For a terminal build, run the following from the project root with the matching PsiSDK and a new output directory.
+From the project root, choose an unused output directory outside your source tree and run
 
 ```sh
 psidk build . --out ../release-build --profile release --clean

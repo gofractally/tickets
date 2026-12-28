@@ -1,6 +1,8 @@
 # Test Tickets in PsiDE
 
-Select **Test chain** and choose a script. Click **Run tests**. Open any row to see calls in order and the reason for an expected refusal. The service list includes code hashes. **Report JSON** downloads the results. Each run gets a new private copy of the same funded Psibase test state. No wallet or node is required.
+The browser test manifest [suite.json](suite.json) starts [web.ts](web.ts). The command-line runner also discovers the local chain scenarios below.
+
+In PsiDE, select **Test chain** and choose a script. Click **Run tests**. Open any row to see calls in order and the reason for an expected refusal. The service list includes code hashes. **Report JSON** downloads the results. Each run gets a new private copy of the same funded Psibase test state. No wallet or node is required.
 
 - **chain.json** drives 22 transactions. A one-seat event is created, sold, resold, transferred and checked in. It tests failed checkouts, unauthorized actions, visibility, pass expiry, changed signatures and replay. Admission takes the original 72-byte test presentation, asks the query service for the current binding and uses the Tickets scanner to recover proof. On the pinned Psibase target, the app’s own validator at `tickets+255` checks the signature before the ledger accepts a matching claim. Check a deployed release separately. A reference scenario does not exercise newly compiled services.
 - **branch.chain.json** takes a checkpoint before an appointment. Query the roster, rewind, query it again, then move the clock beyond closing time and try to buy. Expand the query steps to see their answers. This is a useful starting point for new scenarios.
@@ -40,11 +42,11 @@ Use typed arguments for Tickets, NFT, Tokens, Terms and Accounts. PQL text queri
 
 ## Testing another service
 
-The optional top-level install array accepts up to four extra compatible Psibase action modules. Each entry has account, sha256 and wasm fields. Supply the lowercase SHA-256 and the original service binary as hex. Choose an unused service name. A local module cannot replace a pinned service. Its action takes bytes containing PSSZ hex in place of args. The starter Rust and C++ calculation modules have a different ABI. They do not implement Psibase services. The source archive includes a tested installation example under test/profiles-chain.json. The installed files exist only in the disposable interpreter.
+The optional top-level install array accepts up to four extra compatible Psibase action modules. Each entry has account, sha256 and wasm fields. Supply the lowercase SHA-256 and the original service binary as hex. Choose an unused service name. A local module cannot replace a pinned service. Its action takes bytes containing PSSZ hex in place of args. The starter Rust and C++ calculation modules have a different ABI. They do not implement Psibase services. The installed files exist only in the disposable interpreter.
 
 ## Command line
 
-Run these commands from the project root with a compatible browser available for the local checks. Inspect the discovered suites before running a specific case.
+Run these commands from the project root with Chrome or Chromium available for the browser checks and Home preview. Inspect the discovered suites before running a specific case.
 
 ```sh
 psidk test . --list
@@ -52,4 +54,4 @@ psidk test . --report json
 psidk test-ui .
 ```
 
-Check the report for failures and skipped scenarios. A portable fixture test and a fresh deployment exercise distinct paths.
+To run only the pinned chain scenario without a browser, use `psidk test . --suite tests/chain.json`. Check the report for failures and skipped scenarios. A portable fixture test and a fresh deployment exercise distinct paths.
