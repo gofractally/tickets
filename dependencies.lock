@@ -76,18 +76,18 @@
     },
     "inputs/debugger": {
       "publisher": "pside",
-      "handle": "bafybeiczakijhs5vvefokevt4lnnkbbn5hwhe24yzt7z6pk2qxjrcudnz4",
-      "revision": "7389ced84478b7c0f7a1d7603bec341be7085532",
+      "handle": "bafybeiatr24efreqr2wqws4w7wum5cmcipf3fximc5qbbr47j26znkqzse",
+      "revision": "bd93234606d3ee38cce69d46f3358a558d6f0563",
       "locations": [
-        "https://github.com/gofractally/pside/tree/7389ced84478b7c0f7a1d7603bec341be7085532/inputs/debugger"
+        "https://github.com/gofractally/pside/tree/bd93234606d3ee38cce69d46f3358a558d6f0563/inputs/debugger"
       ]
     },
     "inputs/simulator": {
       "publisher": "tickets",
-      "handle": "bafybeia4eppflwqnxzpzkvus46nzimvzkmz34vcpjhv5nc2vixrfptzaje",
-      "revision": "b40520fed48ee92c8ca5ca301cce8ef193145e59",
+      "handle": "bafybeiajiicnftjxw5ege24hvvauqm67tbh4724d4b2gw65whk67iaftjq",
+      "revision": "5c6833adacfe523389541ee92d29ec9657da6186",
       "locations": [
-        "https://github.com/gofractally/tickets/tree/b40520fed48ee92c8ca5ca301cce8ef193145e59/inputs/simulator"
+        "https://github.com/gofractally/tickets/tree/5c6833adacfe523389541ee92d29ec9657da6186/inputs/simulator"
       ]
     },
     "libraries/client-picture": {
