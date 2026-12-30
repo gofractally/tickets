@@ -3,11 +3,10 @@
 use super::tables::*;
 use super::Wrapper;
 use p256::ecdsa::{signature::hazmat::PrehashSigner, Signature, SigningKey};
-use psibase::services::{
-    nft,
-    token_types::Precision,
-    tokens::{self, Address},
-};
+use nft_service as nft;
+use tokens_service as tokens;
+use psibase::services::tokens::Address;
+use psibase::services::token_types::Precision;
 use psibase::*;
 use serde_json::{json, Value};
 use tickets_core::{Price, Ticket, TicketsUi, TICKETS, VERIFY_TKT};
