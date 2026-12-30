@@ -76,10 +76,10 @@
     },
     "inputs/simulator": {
       "publisher": "tickets",
-      "handle": "bafybeia4eppflwqnxzpzkvus46nzimvzkmz34vcpjhv5nc2vixrfptzaje",
-      "revision": "b40520fed48ee92c8ca5ca301cce8ef193145e59",
+      "handle": "bafybeiajiicnftjxw5ege24hvvauqm67tbh4724d4b2gw65whk67iaftjq",
+      "revision": "5c6833adacfe523389541ee92d29ec9657da6186",
       "locations": [
-        "https://github.com/gofractally/tickets/tree/b40520fed48ee92c8ca5ca301cce8ef193145e59/inputs/simulator"
+        "https://github.com/gofractally/tickets/tree/5c6833adacfe523389541ee92d29ec9657da6186/inputs/simulator"
       ]
     },
     "libraries/client-picture": {
