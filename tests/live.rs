@@ -122,6 +122,7 @@ fn update(socket: u64, block: u32, answer: Option<Vec<u8>>, events: Vec<TicketsU
         socket,
         NEXT,
         to_pssz(&Update {
+            time: None,
             block,
             answer,
             events: events.into_iter().map(event).collect(),
@@ -376,7 +377,7 @@ fn applied() -> Vec<u8> {
 
 #[test]
 fn payment_approval_and_ticket_acceptance_are_atomic() {
-    use tokens_client_api::{api::args as wallet, Address};
+    use tokens_client_api::{Address, Limits};
     let key = vec![4u8; 32];
     start();
     for approved in [false, true] {
@@ -400,12 +401,19 @@ fn payment_approval_and_ticket_acceptance_are_atomic() {
         };
         add("open", to_pssz(&(3u32,)));
         let payment = answer("request_payment", to_pssz(&approved));
-        let pay = from_pssz::<wallet::request_payment>(&payment.body).unwrap();
-        assert_eq!(pay.tx, 34);
-        assert_eq!(pay.from, Address::own("alice"));
-        assert_eq!(pay.to, Address::held("tickets", "alice", 16));
-        assert_eq!(pay.amount, "12.00");
-        assert!(pay.standing.is_none());
+        assert_eq!(payment.to, "tokens");
+        assert_eq!(
+            payment.body,
+            to_pssz(&(
+                3u32,
+                "12.00".to_string(),
+                Address::own("alice"),
+                Address::held("tickets", "alice", 16),
+                "Ticket 55 for event 17".to_string(),
+                None::<Limits>,
+                "/".to_string()
+            ))
+        );
         if !approved {
             answer("tx_drop", Vec::new());
             assert_eq!(single().method, ERROR);
@@ -414,16 +422,34 @@ fn payment_approval_and_ticket_acceptance_are_atomic() {
         add("buy", to_pssz(&(17u64, 55u32, 2u64, false, 3u32, 1200u64)));
         let debit = answer("accept", Vec::new());
         assert_eq!(debit.to, "nft");
-        assert_eq!(
-            debit.body,
-            to_pssz(&(34u64, 55u32, "Accept ticket".to_string()))
-        );
+        assert_eq!(debit.body, to_pssz(&(55u32, "Accept ticket".to_string())));
         add("bind", to_pssz(&(55u32, 0u64, key.clone())));
         answer("tx_submit", applied());
         let receipt = single();
         assert_eq!(receipt.method, OK);
         assert_eq!(from_pssz::<u32>(&receipt.body).unwrap(), 55);
     }
+}
+
+#[test]
+fn resale_offers_the_ticket_without_passing_a_transaction_handle() {
+    start();
+    let args = (55u32, Vec::<tickets_client_api::Price>::new());
+    broker::request(plugin, "tickets/view", 11, "list", to_pssz(&args));
+    answer("tx_open", to_pssz(&34u64));
+    let offer = answer("offer", Vec::new());
+    assert_eq!(offer.to, "nft");
+    assert_eq!(
+        offer.body,
+        to_pssz(&(
+            55u32,
+            "tickets".to_string(),
+            "List ticket for resale".to_string()
+        ))
+    );
+    answer("tx_add", Vec::new());
+    answer("tx_submit", applied());
+    assert_eq!(single().method, OK);
 }
 
 #[test]

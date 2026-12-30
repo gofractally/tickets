@@ -67,9 +67,7 @@ async fn finish(tx: host::SharedTransaction, ready: Result<()>) -> Result<String
     Ok(applied.id)
 }
 async fn take(tx: &host::SharedTransaction, id: u32, key: Vec<u8>) -> Result<()> {
-    nft()
-        .accept(tx.handle(), id, "Accept ticket".to_string())
-        .await?;
+    nft().accept(id, "Accept ticket".to_string()).await?;
     if !key.is_empty() {
         tx.add("bind", to_pssz(&(id, 0u64, key))).await?
     }
@@ -168,7 +166,6 @@ impl ApiHandler for Tickets {
             tx.add("open", to_pssz(&(token,))).await?;
             if !wallet()
                 .request_payment(
-                    tx.handle(),
                     token,
                     written,
                     wallet::Address::own(&user),
@@ -200,7 +197,7 @@ impl ApiHandler for Tickets {
             .ok_or_else(|| Error::new("That account is not registered"))?;
         let tx = host::open_transaction().await?;
         let ready = nft()
-            .offer(tx.handle(), id, recipient.into(), "Ticket gift".into())
+            .offer(id, recipient.into(), "Ticket gift".into())
             .await;
         finish(tx, ready).await
     }
@@ -217,7 +214,6 @@ impl ApiHandler for Tickets {
         let ready = async {
             nft()
                 .offer(
-                    tx.handle(),
                     id,
                     api::SERVICE.to_string(),
                     "List ticket for resale".into(),
