@@ -1,6 +1,6 @@
 {
   "suite": "tickets",
-  "kit": "229da3a206d46a0f88fa38cbb46651ea2eba317e3e3afd7b5d2d05eaeb457b82",
+  "kit": "07860b069d49cf214edb80b8eac2923cf1abeaecd2a1cad0535e98614c589acb",
   "steps": [
     {
       "run": "Create a one-seat event",

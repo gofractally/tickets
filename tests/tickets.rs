@@ -3,11 +3,10 @@
 use super::tables::*;
 use super::Wrapper;
 use p256::ecdsa::{signature::hazmat::PrehashSigner, Signature, SigningKey};
-use psibase::services::{
-    nft,
-    token_types::Precision,
-    tokens::{self, Address},
-};
+use nft_service as nft;
+use tokens_service as tokens;
+use psibase::services::tokens::Address;
+use psibase::services::token_types::Precision;
 use psibase::*;
 use serde_json::{json, Value};
 use tickets_core::{Price, Ticket, TicketsUi, TICKETS, VERIFY_TKT};
@@ -168,7 +167,7 @@ fn evidence(chain: &Chain, t: &Ticket, issued: u32) -> (Claim, Vec<u8>) {
     proof.extend_from_slice(&low.to_bytes());
     (
         Claim {
-            service: AccountNumber::new(u64::from_le_bytes(chain.code_id_of(VERIFY_TKT).unwrap())),
+            verifier: chain.code_hash_of(VERIFY_TKT).expect("ticket verifier is installed"),
             rawData: [&t.key[..], &digest[..]].concat(),
         },
         proof,

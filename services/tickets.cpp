@@ -1,7 +1,7 @@
 #include "tickets.hpp"
 
 #include <psibase/crypto.hpp>
-#include <psibase/checker.hpp>
+#include <algorithm>
 #include <services/system/Accounts.hpp>
 #include <services/system/Transact.hpp>
 #include <services/user/Nft.hpp>
@@ -23,14 +23,14 @@ static_assert(pside::interfaces::nft::matches_required<
 static_assert(pside::interfaces::tokens::matches_required<
               UserService::Tokens, "accept", "canReceive", "getEscrow", "getToken", "setOffer",
               "transfer">());
-static_assert(pside::interfaces::transact::matches_required<
-              SystemService::Transact, "getTransaction">());
+// Transact's generated interface binds this call to the pinned Claim layout.
+static_assert(pside::interfaces::transact::Transact::service == SystemService::Transact::service);
 
 namespace UserService
 {
    using namespace psibase;
    using SystemService::Accounts;
-   using SystemService::Transact;
+   using pside::interfaces::transact::Transact;
 
    namespace
    {
@@ -68,12 +68,12 @@ namespace UserService
          emitUiEvent(bit, std::array{reader}, psio::to_pssz(Data<T>{value}));
       }
 
-      StatusRow status()
+      auto status()
       {
-         return Native::tables(KvMode::read).open<StatusTable>().get({}).value();
+         return Native::tables(KvMode::read).open<StatusTable>().getView({}).value();
       }
 
-      u32 now() { return status().current.time.time_since_epoch().count(); }
+      u32 now() { return status()->current().time().unpack().time_since_epoch().count(); }
 
       template <class T>
       auto table()
@@ -120,7 +120,7 @@ namespace UserService
       {
          check(t.key.size() == 32, "ticket not prepared");
          std::array<u8, 100> data;
-         auto chain = status().chainId;
+         auto chain = status()->chainId().unpack();
          std::memcpy(data.data(), chain.data(), 32);
          std::memcpy(data.data() + 32, &issuer.value, 8);
          std::memcpy(data.data() + 40, &t.event, 8);
@@ -142,12 +142,14 @@ namespace UserService
          claim.insert(claim.end(), digest.begin(), digest.end());
          // The app owns +255. Read the deployed code hash on the chain.
          auto validator = Native::tables(KvMode::read).open<CodeTable>().get(verify);
-         check(validator && validator->vmType == 0 && validator->codeHash != Checksum256{},
+         check(validator && validator->vmType == 0 && (validator->flags & CodeRow::isVerify) &&
+                   validator->codeHash != Checksum256{},
                "ticket validator unavailable");
-         auto checker = codeId(validator->codeHash);
-         auto tx = to<Transact>().getTransaction();
-         for (const auto& c : tx.claims)
-            if (claimedCodeId(c) == checker && c.rawData == claim) return true;
+         auto tx = to<Transact>().view().getTransaction();
+         for (auto c : tx->claims())
+            if (c.verifier().unpack() == validator->codeHash &&
+                std::ranges::equal(std::span<const char>(c.rawData()), claim))
+               return true;
          return false;
       }
 
@@ -234,28 +236,35 @@ namespace UserService
       using Debit = psio::reflect<Nft>::method_arg_tuple<debit>;
       using Transfer = psio::reflect<Tokens>::method_arg_tuple<transfer>;
 
-      bool accepts(const Action& action, Account buyer, u32 id)
+      bool accepts(const auto& action, Account buyer, u32 id)
       {
-         return action.sender == buyer && action.service == Nft::service &&
-                action.method == MethodNumber("debit") &&
-                psio::validate_method_args<Nft, debit>(action.rawData).ok() &&
-                std::get<0>(psio::from_pssz<Debit>(psio::trusted{action.rawData})) == id;
+         auto args = std::span<const char>(action.rawData());
+         return action.sender().unpack() == buyer && action.service().unpack() == Nft::service &&
+                action.method().unpack() == MethodNumber("debit") &&
+                psio::validate_method_args<Nft, debit>(args).ok() &&
+                std::get<0>(psio::from_pssz<Debit>(psio::trusted{args})) == id;
       }
 
       bool checkout(Account buyer, u32 id, u32 token, u64 amount)
       {
-         auto tx = to<Transact>().getTransaction();
+         auto tx = to<Transact>().view().getTransaction();
+         auto actions = tx->actions();
          auto order = getCurrentAction();
-         for (u32 i = 2; i < tx.actions.size(); ++i)
+         for (u32 i = 2; i < actions.size(); ++i)
          {
-            const auto& payment = tx.actions[i - 2];
-            if (payment.sender != buyer || payment.service != Tokens::service ||
-                payment.method != MethodNumber("transfer") || tx.actions[i - 1] != order ||
-                !accepts(tx.actions[i], buyer, id) ||
-                !psio::validate_method_args<Tokens, transfer>(payment.rawData).ok())
+            auto payment = actions[i - 2];
+            auto buy = actions[i - 1];
+            auto args = std::span<const char>(payment.rawData());
+            if (payment.sender().unpack() != buyer || payment.service().unpack() != Tokens::service ||
+                payment.method().unpack() != MethodNumber("transfer") ||
+                buy.sender().unpack() != order.sender || buy.service().unpack() != order.service ||
+                buy.method().unpack() != order.method ||
+                !std::ranges::equal(std::span<const char>(buy.rawData()), order.rawData) ||
+                !accepts(actions[i], buyer, id) ||
+                !psio::validate_method_args<Tokens, transfer>(args).ok())
                continue;
             auto [currency, from, recipient, paid, memo, data, flags, terms] =
-                psio::from_pssz<Transfer>(psio::trusted{payment.rawData});
+                psio::from_pssz<Transfer>(psio::trusted{args});
             if (currency == token && paid.value == amount &&
                 recipient == deposit(buyer) && from.beneficiary == buyer)
                return true;
@@ -523,8 +532,11 @@ namespace UserService
       checkOwner(t, owner, std::nullopt);
       bool acquired = false;
       if (!revision && t.key.empty() && !key.empty())
-         for (const auto& act : to<Transact>().getTransaction().actions)
+      {
+         auto tx = to<Transact>().view().getTransaction();
+         for (auto act : tx->actions())
             if (accepts(act, owner, id)) acquired = true;
+      }
       check(revision == t.revision || acquired, "ticket revision changed");
       t.key = std::move(key);
       change(t, false);
@@ -549,8 +561,9 @@ namespace UserService
       check(scan, "missing scan id");
       check(table<UsherTable>().get({event, usher}).has_value(), "usher not assigned");
       auto row = eventRow(event);
-      auto current = status().current;
-      auto time = current.time.time_since_epoch().count();
+      auto packedStatus = status();
+      auto current = packedStatus->current();
+      auto time = current.time().unpack().time_since_epoch().count();
       check(time >= row.data.starts && time < row.data.ends, "outside entry window");
       auto t = ticket(id);
       check(t.event == event, "wrong event");
@@ -559,7 +572,7 @@ namespace UserService
       check(t.key.size() == 32, "ticket not prepared");
       check(u64(time) + 5 >= issued && time < u64(issued) + 60, "code expired or clock ahead");
       check(hasClaim(t, issued), "invalid entry code");
-      Receipt receipt{event, id, usher, scan, time, current.blockNum};
+      Receipt receipt{event, id, usher, scan, time, current.blockNum()};
       table<ReceiptTable>().put(ReceiptRow{id, receipt});
       t.used = time;
       change(t, true);

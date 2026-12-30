@@ -40,7 +40,7 @@ psio_pql_macros::pql_query! {
 }
 psio_pql_macros::pql_query! {
     mod money,
-    schema = "../../Tokens/client-plugin/api/schema.bin",
+    schema = "../libraries/tokens-client-api/schema.bin",
     query = "query($ids:[Int!]!) { tokens(ids:$ids){ id label precision } }",
 }
 

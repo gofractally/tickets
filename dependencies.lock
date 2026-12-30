@@ -2,7 +2,7 @@
   "format": 1,
   "interfaces": {
     "accounts": {
-      "sha256": "fb6792a9f45e35316fc6e475f5d70a78b3ecbc6d8305abb24d1e0a62a51f0f97",
+      "sha256": "e15e29bf370f7481f26d4d4de3352febd978ddda6e6f881264689e8ab7f4bbcc",
       "methods": [
         "getAccount"
       ]
@@ -34,11 +34,101 @@
       ]
     },
     "transact": {
-      "sha256": "c35085e6ee7d83fd679c0aa114600167b65e1fe4f83f2f93b755e7e1987a9747",
+      "sha256": "6bd0db7c03f7c0dd5220d5905b573d00117c7cc2eb6150e7a5b6fcef6e67e387",
       "methods": [
         "getTransaction"
       ]
     }
   },
-  "libraries": {}
+  "libraries": {},
+  "packages": {
+    "deps/accounts": {
+      "publisher": "accounts",
+      "handle": "bafybeidripnnmkgpfuoexfr7fhojufs5ffiztgpnivhdqbn64v2iyddise",
+      "revision": "88928fd7378b36b326af0baea4b7dd5c949ed385",
+      "locations": [
+        "https://github.com/gofractally/accounts/tree/88928fd7378b36b326af0baea4b7dd5c949ed385/deps/accounts"
+      ]
+    },
+    "deps/nft": {
+      "publisher": "nft",
+      "handle": "bafybeid3btpiwfc6q66stefah7apdde3lqgnun2mbnqjrunsbvtpypvgzu",
+      "revision": "cd70bc1b53f18698d7d786fffcf5058c7f6a9f29",
+      "locations": [
+        "https://github.com/gofractally/psinet/tree/cd70bc1b53f18698d7d786fffcf5058c7f6a9f29/deps/nft"
+      ]
+    },
+    "deps/tokens": {
+      "publisher": "tokens",
+      "handle": "bafybeifcv76olbrzhk2vht4fj5ot6batlw7oqm6g4yydkaov6aezknc6ya",
+      "revision": "401e79922857133051b60d50185b1a0b97a85da0",
+      "locations": [
+        "https://github.com/gofractally/tokens/tree/401e79922857133051b60d50185b1a0b97a85da0/deps/tokens"
+      ]
+    },
+    "deps/transact": {
+      "publisher": "transact",
+      "handle": "bafybeigk5pry5jyakhb4twj2hnz35dflgsmreoeqrk5xk23bpcaxcy4qoe",
+      "revision": "cd70bc1b53f18698d7d786fffcf5058c7f6a9f29",
+      "locations": [
+        "https://github.com/gofractally/psinet/tree/cd70bc1b53f18698d7d786fffcf5058c7f6a9f29/deps/transact"
+      ]
+    },
+    "inputs/debugger": {
+      "publisher": "pside",
+      "handle": "bafybeiahq3uz4jolthqwj7h7x7m24nn4dvws4l67rzy5egmajrni72h7ve",
+      "revision": "dfa6586773533ca39f1daef1db25197d1bf94237",
+      "locations": [
+        "https://github.com/gofractally/pside/tree/dfa6586773533ca39f1daef1db25197d1bf94237/inputs/debugger"
+      ]
+    },
+    "inputs/simulator": {
+      "publisher": "tickets",
+      "handle": "bafybeibxt53iyv3eqwzzw3urslxzak4goej7xdsfiy5cs25hypanb6oylm",
+      "revision": "a3fdda5db3eab2221f1cfc9c1cd88419dd80c102",
+      "locations": [
+        "https://github.com/gofractally/tickets/tree/a3fdda5db3eab2221f1cfc9c1cd88419dd80c102/inputs/simulator"
+      ]
+    },
+    "libraries/client-picture": {
+      "publisher": "psibase",
+      "handle": "bafybeibxd36srm7evf7w4s32xddibchabgc754xucl7t5s7yv6vwyrlyte",
+      "revision": "cd70bc1b53f18698d7d786fffcf5058c7f6a9f29",
+      "locations": [
+        "https://github.com/gofractally/psinet/tree/cd70bc1b53f18698d7d786fffcf5058c7f6a9f29/libraries/client-picture"
+      ]
+    },
+    "libraries/nft-client-api": {
+      "publisher": "nft",
+      "handle": "bafybeigxo3turua6c2tejsfz3bo2axql5xjfaxruuwlzo3uddx43mnk5ti",
+      "revision": "544c6b2250348bf698ed15ff7a917978de86d141",
+      "locations": [
+        "https://github.com/gofractally/psinet/tree/544c6b2250348bf698ed15ff7a917978de86d141/libraries/nft-client-api"
+      ]
+    },
+    "libraries/nft-service": {
+      "publisher": "nft",
+      "handle": "bafybeia7gthoqqjxfu3m4x7nr6touxt4xbhndwq5muusuzii65zn427z3q",
+      "revision": "cd70bc1b53f18698d7d786fffcf5058c7f6a9f29",
+      "locations": [
+        "https://github.com/gofractally/psinet/tree/cd70bc1b53f18698d7d786fffcf5058c7f6a9f29/libraries/nft-service"
+      ]
+    },
+    "libraries/tokens-client-api": {
+      "publisher": "tokens",
+      "handle": "bafybeie2okc5sblolenb2mjbwvcqneukf3y6votfsiruyqiouojfybh3he",
+      "revision": "94c7ac4a1e122ab2df2e09907fc743b983d9b5de",
+      "locations": [
+        "https://github.com/gofractally/tokens/tree/94c7ac4a1e122ab2df2e09907fc743b983d9b5de/libraries/tokens-client-api"
+      ]
+    },
+    "libraries/tokens-service": {
+      "publisher": "tokens",
+      "handle": "bafybeidatzxbxshnhj7stghrqq7v34z2abj4umeyhbykzjazv3hpi6ndpu",
+      "revision": "401e79922857133051b60d50185b1a0b97a85da0",
+      "locations": [
+        "https://github.com/gofractally/tokens/tree/401e79922857133051b60d50185b1a0b97a85da0/libraries/tokens-service"
+      ]
+    }
+  }
 }

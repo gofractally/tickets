@@ -10,15 +10,30 @@ mod tests;
 
 include!("tickets_tables.rs");
 
+
+// The pinned Transact contract names a verifier by its full code hash.
+// Borrow fields from the one result buffer returned by the system service.
+mod network {
+    use psibase::{call_or_abort, get_service, services::transact, ServiceWrapper};
+
+    pub fn transaction() -> Vec<u8> {
+        let act = transact::Wrapper::pack_from(get_service()).getTransaction();
+        call_or_abort(act.sender, act.service, act.method, &act.rawData, 0)
+    }
+}
+
 #[psibase::service(
     name = "tickets",
     tables = "tables",
     ui_events = "tickets_core::TicketsUi"
 )]
 pub mod service {
+    use crate::network::transaction;
     use crate::tables::*;
     use psibase::services::tokens::{Address, Kind, Terms, TransferFlags};
-    use psibase::services::{accounts, nft, tokens, transact};
+    use nft_service as nft;
+    use tokens_service as tokens;
+    use psibase::services::accounts;
     use psibase::*;
     use tickets_core::{Event, Listing, Price, Receipt, Stats, Ticket, TicketsUi, Usher, TICKETS};
 
@@ -28,11 +43,23 @@ pub mod service {
         }
     }
 
-    fn status() -> StatusRow {
+    // Avoid unpacking the rest of the native row (including producer claims).
+    struct Clock {
+        chain_id: Checksum256,
+        time: u32,
+        block: u32,
+    }
+
+    fn status() -> Clock {
         let native = KvHandle::new(DbId::Native, &[], KvMode::Read);
-        kv_get::<StatusRow, _>(&native, &status_key())
-            .unwrap()
-            .unwrap()
+        let bytes = kv_get_bytes(&native, &psio::to_key(&status_key())).expect("missing status");
+        let status = psio::PsszView::<StatusRow>::trusted(&bytes);
+        let current = status.current();
+        Clock {
+            chain_id: status.chainId().bytes().try_into().unwrap(),
+            time: u32::from_le_bytes(current.time().bytes().try_into().unwrap()),
+            block: current.blockNum().get(),
+        }
     }
 
     fn event_row(id: u64) -> EventRow {
@@ -81,7 +108,7 @@ pub mod service {
         }
         t.context = match <[u8; 32]>::try_from(t.key.as_slice()) {
             Ok(hash) => {
-                tickets_core::context(status().chainId, t.event, t.id, t.owner, t.revision, hash)
+                tickets_core::context(status().chain_id, t.event, t.id, t.owner, t.revision, hash)
                     .to_vec()
             }
             Err(_) => vec![],
@@ -208,7 +235,7 @@ pub mod service {
             "brochure too long",
         );
         require(
-            capacity > 0 && sale <= starts && starts < ends && ends > status().current.time.ticks(),
+            capacity > 0 && sale <= starts && starts < ends && ends > status().time,
             "invalid event dates or capacity",
         );
         check_prices(&prices);
@@ -346,12 +373,12 @@ pub mod service {
         );
     }
 
-    fn accepts(a: &Action, buyer: AccountNumber, id: u32) -> bool {
-        a.sender == buyer
-            && a.service == nft::SERVICE
-            && a.method == MethodNumber::from("debit")
+    fn accepts(a: psio::PsszView<'_, Action>, buyer: AccountNumber, id: u32) -> bool {
+        a.sender().bytes() == buyer.value.to_le_bytes()
+            && a.service().bytes() == nft::SERVICE.value.to_le_bytes()
+            && a.method().bytes() == MethodNumber::from("debit").value.to_le_bytes()
             && matches!(
-                psio::from_pssz::<nft::action_structs::debit>(&a.rawData),
+                psio::from_pssz::<nft::action_structs::debit>(a.rawData().bytes()),
                 Ok(args) if args.nftId == id
             )
     }
@@ -360,21 +387,22 @@ pub mod service {
     // purchase. The buyer's holding is separate from every other buyer's.
     // A failure in any leg rolls back the whole transaction.
     fn checkout(buyer: AccountNumber, id: u32, token: u32, amount: u64) {
-        let tx = transact::Wrapper::call().getTransaction();
-        let order = get_current_action();
-        let ok = tx.actions.windows(3).any(|w| {
-            let [payment, buy, take] = w else {
-                return false;
-            };
-            if payment.service != tokens::SERVICE
-                || payment.sender != buyer
-                || payment.method != MethodNumber::from("transfer")
-                || buy != &order
+        let tx = transaction();
+        let actions = psio::PsszView::<Transaction>::trusted(&tx).actions();
+        let order = psio::to_pssz(&get_current_action());
+        let ok = (2..actions.len()).any(|i| {
+            let payment = actions.get(i - 2);
+            let buy = actions.get(i - 1);
+            let take = actions.get(i);
+            if payment.service().bytes() != tokens::SERVICE.value.to_le_bytes()
+                || payment.sender().bytes() != buyer.value.to_le_bytes()
+                || payment.method().bytes() != MethodNumber::from("transfer").value.to_le_bytes()
+                || buy.bytes() != order.as_slice()
                 || !accepts(take, buyer, id)
             {
                 return false;
             }
-            let Ok(args) = psio::from_pssz::<tokens::action_structs::transfer>(&payment.rawData)
+            let Ok(args) = psio::from_pssz::<tokens::action_structs::transfer>(payment.rawData().bytes())
             else {
                 return false;
             };
@@ -411,7 +439,7 @@ pub mod service {
     fn buy(event: u64, id: u32, revision: u64, resale: bool, token: u32, amount: u64) {
         let buyer = get_sender();
         let mut ev = event_row(event);
-        let now = status().current.time.ticks();
+        let now = status().time;
         require(
             now >= ev.data.sale && now < ev.data.ends,
             "sales are closed",
@@ -489,7 +517,7 @@ pub mod service {
         let seller = get_sender();
         check_owner(&t, seller, Some(TICKETS));
         require(
-            status().current.time.ticks() < event_row(t.event).data.ends,
+            status().time < event_row(t.event).data.ends,
             "event ended",
         );
         check_prices(&prices);
@@ -581,9 +609,8 @@ pub mod service {
         let acquired = revision == 0
             && t.key.is_empty()
             && !key.is_empty()
-            && transact::Wrapper::call()
-                .getTransaction()
-                .actions
+            && psio::PsszView::<Transaction>::trusted(&transaction())
+                .actions()
                 .iter()
                 .any(|a| accepts(a, get_sender(), id));
         require(
@@ -620,7 +647,7 @@ pub mod service {
         );
         let mut ev = event_row(event);
         let current = status();
-        let now = current.current.time.ticks();
+        let now = current.time;
         require(
             now >= ev.data.starts && now < ev.data.ends,
             "outside entry window",
@@ -639,7 +666,7 @@ pub mod service {
             tickets_core::fresh(now, issued),
             "code expired or clock ahead",
         );
-        let context = tickets_core::context(current.chainId, event, id, t.owner, t.revision, key);
+        let context = tickets_core::context(current.chain_id, event, id, t.owner, t.revision, key);
         let message = tickets_core::statement(context, issued);
         let claim = [key, message].concat();
         // The app controls its own validator. A transaction names that code
@@ -647,15 +674,14 @@ pub mod service {
         let native = KvHandle::new(DbId::Native, &[], KvMode::Read);
         let validator = kv_get::<CodeRow, _>(&native, &code_key(tickets_core::VERIFY_TKT))
             .unwrap()
-            .filter(|row| row.vmType == 0 && row.codeHash != [0; 32])
+            .filter(|row| row.vmType == 0 && row.flags & CodeRow::IS_VERIFY != 0 && row.codeHash != [0; 32])
             .unwrap_or_else(|| abort_message("ticket validator unavailable"));
-        let checker = code_id(&validator.codeHash);
+        let bytes = transaction();
         require(
-            transact::Wrapper::call()
-                .getTransaction()
-                .claims
+            psio::PsszView::<Transaction>::trusted(&bytes)
+                .claims()
                 .iter()
-                .any(|c| claimed_code_id(c) == checker && c.rawData == claim),
+                .any(|c| c.verifier().bytes() == validator.codeHash && c.rawData().bytes() == claim),
             "invalid entry code",
         );
         let receipt = Receipt {
@@ -664,7 +690,7 @@ pub mod service {
             usher,
             scan,
             used: now,
-            block: current.current.blockNum,
+            block: current.block,
         };
         ReceiptTable::read_write()
             .put(&ReceiptRow {

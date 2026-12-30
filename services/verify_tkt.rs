@@ -1,7 +1,7 @@
 //! Stateless P-256 admission evidence for the Tickets validator at +255.
 //! The usher signs the transaction. The guest signs the ticket context and
 //! the precise presentation time. Tickets reconstructs the expected claim
-//! and requires the current validator's code id when admitting a guest.
+//! and requires the current validator's full code hash when admitting a guest.
 #![allow(non_snake_case)]
 
 use p256::ecdsa::{signature::hazmat::PrehashVerifier, Signature, VerifyingKey};
