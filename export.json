@@ -1,0 +1,8 @@
+{
+  "source": "761e346ae51bcd6f3360cd80129ebc970bf1ea55",
+  "packages": {
+    "libraries/tickets-core": "bafybeiaphrioy6bvmjp3gctwxtonbncd3n7ivjvs6ige7cta67iz7tft74",
+    "inputs/simulator": "bafybeiebzn3djywttrwiodgwu2xoewvlyae53bupr4jbrivnep373uqsge"
+  },
+  "contracts": {}
+}

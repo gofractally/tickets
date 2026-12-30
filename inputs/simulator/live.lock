@@ -1,0 +1,36 @@
+{
+  "supervisor": {
+    "pkg": "Supervisor",
+    "version": "0.29.0",
+    "packageSHA256": "30622e7a9343ffde31bd0601dee903224a379f6ddf07e69c8ac9488cd2cb8b65",
+    "sha256": "b143bc839f448fd47db885b523706ac5591973dd03e311dc50a61b0f962ce3f5",
+    "services": [],
+    "packageModuleSHA256": "aa2e8b5dd0cd4f0cdd72ff288eba1e34bd62d18ede125c2b62476f487825e41c",
+    "normalizedDiagnostics": 10
+  },
+  "tokens": {
+    "pkg": "Tokens",
+    "version": "0.29.0",
+    "packageSHA256": "f6a260bbac9129e446d743cbb412699daa6830e4c374bc3999a58e09488f72c7",
+    "sha256": "f30f7c1745fc18cf2fea9824bfb50bf14f284c6a785541751f5a297be9fa5f9b",
+    "services": [
+      "tokens",
+      "terms",
+      "tokens+1"
+    ],
+    "packageModuleSHA256": "9124d3cfaaecaa174f81a0f44fb363718e705f8819b24f755013e5fc49e9a6a5",
+    "normalizedDiagnostics": 34
+  },
+  "nft": {
+    "pkg": "Nft",
+    "version": "0.29.0",
+    "packageSHA256": "60f595bded7add1d5b8aef1c9d4827b44b98689f199b062bbac1a6a77b254bf3",
+    "sha256": "cecfec2a94258e81e3cc4f210dfd6c9f95e72379c558cd52a766deaa796ba216",
+    "services": [
+      "nft",
+      "nft+1"
+    ],
+    "packageModuleSHA256": "74f0f362864dac3cffe73cf10d2ef288e3da5b7fb280d7878a0da3e447157b44",
+    "normalizedDiagnostics": 16
+  }
+}
