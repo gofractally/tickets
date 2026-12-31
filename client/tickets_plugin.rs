@@ -9,7 +9,9 @@ pub mod picture;
 use api::{ApiHandler, Price};
 use nft_client_api as nft;
 use picture::Pending;
-use psibase_client_plugin::{self as pcp, envelope, host, kind, live::Live, Error, Remote, Result};
+use psibase_client_plugin::{
+    self as pcp, envelope, host, kind, live::Live, method, Error, MethodNumber, Remote, Result,
+};
 use psio::to_pssz;
 pub use tickets_client_api as api;
 use tokens_client_api as wallet;
@@ -44,7 +46,7 @@ fn commitment(key: &[u8]) -> Result<()> {
     }
     Ok(())
 }
-async fn act(method: &str, data: Vec<u8>) -> Result<String> {
+async fn act(method: MethodNumber, data: Vec<u8>) -> Result<String> {
     let mut tx = host::transaction();
     tx.add(method, data);
     let pending = Pending::start();
@@ -54,7 +56,7 @@ async fn act(method: &str, data: Vec<u8>) -> Result<String> {
     } else {
         None
     });
-    Ok(applied.id)
+    Ok(applied.id.map(psio::to_hex_lower).unwrap_or_default())
 }
 async fn finish(tx: host::SharedTransaction, ready: Result<()>) -> Result<String> {
     if let Err(e) = ready {
@@ -64,12 +66,12 @@ async fn finish(tx: host::SharedTransaction, ready: Result<()>) -> Result<String
     let pending = Pending::start();
     let applied = tx.submit().await?;
     pending.included(applied.block.as_ref().map(|b| b.number));
-    Ok(applied.id)
+    Ok(applied.id.map(psio::to_hex_lower).unwrap_or_default())
 }
 async fn take(tx: &host::SharedTransaction, id: u32, key: Vec<u8>) -> Result<()> {
     nft().accept(id, "Accept ticket".to_string()).await?;
     if !key.is_empty() {
-        tx.add("bind", to_pssz(&(id, 0u64, key))).await?
+        tx.add(method!("bind"), to_pssz(&(id, 0u64, key))).await?
     }
     Ok(())
 }
@@ -113,7 +115,7 @@ impl ApiHandler for Tickets {
     ) -> Result<String> {
         signed()?;
         act(
-            "create",
+            method!("create"),
             to_pssz(&(
                 title,
                 venue,
@@ -134,7 +136,7 @@ impl ApiHandler for Tickets {
             .await?
             .ok_or_else(|| Error::new("That account is not registered"))?;
         act(
-            "assign",
+            method!("assign"),
             to_pssz(&(event, psibase::AccountNumber::new(who.value), active)),
         )
         .await
@@ -163,7 +165,7 @@ impl ApiHandler for Tickets {
         let written = wallet().to_decimal(token, amount).await?;
         let tx = host::open_transaction().await?;
         let ready = async {
-            tx.add("open", to_pssz(&(token,))).await?;
+            tx.add(method!("open"), to_pssz(&(token,))).await?;
             if !wallet()
                 .request_payment(
                     token,
@@ -179,7 +181,7 @@ impl ApiHandler for Tickets {
                 return Err(Error::of(kind::DECLINED, "Payment declined"));
             }
             tx.add(
-                "buy",
+                method!("buy"),
                 to_pssz(&(event, id, revision, resale, token, amount)),
             )
             .await?;
@@ -219,7 +221,7 @@ impl ApiHandler for Tickets {
                     "List ticket for resale".into(),
                 )
                 .await?;
-            tx.add("list", to_pssz(&(id, quotes(prices)))).await
+            tx.add(method!("list"), to_pssz(&(id, quotes(prices)))).await
         }
         .await;
         finish(tx, ready).await
@@ -227,7 +229,7 @@ impl ApiHandler for Tickets {
     async fn bind(&self, id: u32, revision: u64, key: Vec<u8>) -> Result<String> {
         signed()?;
         commitment(&key)?;
-        act("bind", to_pssz(&(id, revision, key))).await
+        act(method!("bind"), to_pssz(&(id, revision, key))).await
     }
     async fn consume(&self, event: u64, code: Vec<u8>) -> Result<String> {
         signed()?;
@@ -238,7 +240,7 @@ impl ApiHandler for Tickets {
         let evidence = pass.evidence(event, &context)?;
         let scan = u64::from_le_bytes(random_bytes()?).max(1);
         let mut tx = host::transaction();
-        tx.add("consume", to_pssz(&(event, id, pass.issued, scan)));
+        tx.add(method!("consume"), to_pssz(&(event, id, pass.issued, scan)));
         tx.evidence("tickets+255", evidence.claim, evidence.proof);
         let pending = Pending::start();
         match tx.submit().await {
@@ -308,7 +310,7 @@ fn random_bytes<const N: usize>() -> Result<[u8; N]> {
 }
 
 pcp::export! {
-    contract: 2,
+    contract: 4,
     interfaces:[api::api::Tag],tables:[],
     dispatch: |m: pcp::Incoming| async move {
         if let Some(result)=client_picture::host_message(&m){return result}
