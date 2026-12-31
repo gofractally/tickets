@@ -51,7 +51,7 @@ async fn act(method: MethodNumber, data: Vec<u8>) -> Result<String> {
     tx.add(method, data);
     let pending = Pending::start();
     let applied = tx.submit().await?;
-    pending.included(if method == "bind" {
+    pending.included(if method == method!("bind") {
         applied.block.as_ref().map(|b| b.number)
     } else {
         None
@@ -241,7 +241,7 @@ impl ApiHandler for Tickets {
         let scan = u64::from_le_bytes(random_bytes()?).max(1);
         let mut tx = host::transaction();
         tx.add(method!("consume"), to_pssz(&(event, id, pass.issued, scan)));
-        tx.evidence("tickets+255", evidence.claim, evidence.proof);
+        tx.evidence(tickets_core::VERIFY_TKT, evidence.claim, evidence.proof);
         let pending = Pending::start();
         match tx.submit().await {
             Ok(sent) if sent.block.as_ref().is_some_and(|b| b.number > 0) => {
