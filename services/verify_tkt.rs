@@ -12,7 +12,7 @@ fn valid(claim: &[u8], proof: &[u8]) -> bool {
     if claim.len() != 64
         || proof.len() != 97
         || !matches!(proof[0], 2 | 3)
-        || psibase::sha256(&proof[..33]) != claim[..32]
+        || psibase::sha256(&proof[..33])[..] != claim[..32]
     {
         return false;
     }
@@ -49,7 +49,7 @@ mod tests {
         let signature: Signature = key.sign_prehash(&message).unwrap();
         let signature = signature.normalize_s().unwrap_or(signature);
         let mut proof = key.verifying_key().to_encoded_point(true).as_bytes().to_vec();
-        let mut claim = [psibase::sha256(&proof), message].concat();
+        let mut claim = [psibase::sha256(&proof).0, message].concat();
         proof.extend_from_slice(&signature.to_bytes());
         assert!(valid(&claim, &proof));
         for n in [0, 1, 33, 64, 96] {
@@ -66,7 +66,7 @@ mod tests {
         assert!(!valid(&claim, &proof));
         proof[52] ^= 1;
         proof[0] = 4;
-        claim[..32].copy_from_slice(&psibase::sha256(&proof[..33]));
+        claim[..32].copy_from_slice(&psibase::sha256(&proof[..33]).0);
         assert!(!valid(&claim, &proof));
     }
 }

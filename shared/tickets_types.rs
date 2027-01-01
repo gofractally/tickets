@@ -343,7 +343,7 @@ pub fn context(
     data[52..60].copy_from_slice(&holder.value.to_le_bytes());
     data[60..68].copy_from_slice(&revision.to_le_bytes());
     data[68..].copy_from_slice(&key);
-    psibase::sha256(&data)
+    psibase::sha256(&data).0
 }
 
 /// The v1 holder signs the raw 52-byte message with P-256/SHA-256. The
@@ -353,7 +353,7 @@ pub fn statement(context: [u8; 32], issued: u32) -> [u8; 32] {
     data[..16].copy_from_slice(b"tickets/admit/v1");
     data[16..48].copy_from_slice(&context);
     data[48..].copy_from_slice(&issued.to_le_bytes());
-    psibase::sha256(&data)
+    psibase::sha256(&data).0
 }
 
 /// Five seconds of clock tolerance, then a strict 60-second cutoff.

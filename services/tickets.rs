@@ -108,7 +108,7 @@ pub mod service {
         }
         t.context = match <[u8; 32]>::try_from(t.key.as_slice()) {
             Ok(hash) => {
-                tickets_core::context(status().chain_id, t.event, t.id, t.owner, t.revision, hash)
+                tickets_core::context(status().chain_id.0, t.event, t.id, t.owner, t.revision, hash)
                     .to_vec()
             }
             Err(_) => vec![],
@@ -666,7 +666,7 @@ pub mod service {
             tickets_core::fresh(now, issued),
             "code expired or clock ahead",
         );
-        let context = tickets_core::context(current.chain_id, event, id, t.owner, t.revision, key);
+        let context = tickets_core::context(current.chain_id.0, event, id, t.owner, t.revision, key);
         let message = tickets_core::statement(context, issued);
         let claim = [key, message].concat();
         // The app controls its own validator. A transaction names that code
@@ -681,7 +681,7 @@ pub mod service {
             psio::PsszView::<Transaction>::trusted(&bytes)
                 .claims()
                 .iter()
-                .any(|c| c.verifier().bytes() == validator.codeHash && c.rawData().bytes() == claim),
+                .any(|c| c.verifier().bytes() == &validator.codeHash.0[..] && c.rawData().bytes() == claim),
             "invalid entry code",
         );
         let receipt = Receipt {
