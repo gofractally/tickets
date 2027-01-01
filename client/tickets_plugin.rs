@@ -310,7 +310,7 @@ fn random_bytes<const N: usize>() -> Result<[u8; N]> {
 }
 
 pcp::export! {
-    contract: 4,
+    contract: 6,
     interfaces:[api::api::Tag],tables:[],
     dispatch: |m: pcp::Incoming| async move {
         if let Some(result)=client_picture::host_message(&m){return result}

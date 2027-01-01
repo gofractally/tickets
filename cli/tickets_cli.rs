@@ -520,7 +520,7 @@ impl ViewHandler for View {
     }
 }
 pcp::export! {
-    contract: 4,
+    contract: 6,
     interfaces:[],
     tables:[],
     dispatch: |m: pcp::Incoming| async move {
